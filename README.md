@@ -482,6 +482,23 @@ bash scripts/upload_rdf_release.sh <out-dir> <id>
 
 Releases are immutable. A new NCBI dump becomes a new `releases/YYYY-MM_insdc-rdf.json` and a new release, not an overwrite of an existing one.
 
+### JSON-LD catalog
+
+The bucket also has a JSON-LD catalog of every release (`catalog.jsonld`), so that software and AI agents can choose data without reading the prose. After a release is uploaded and listed in the bucket's `index.json`, rebuild the catalog and upload it:
+
+```bash
+python3 scripts/build_catalog_jsonld.py <catalog-out-dir>
+bash scripts/upload_catalog_jsonld.sh [--dryrun] <catalog-out-dir>
+```
+
+The builder reads the live bucket (`index.json` and each release's RO-Crate) and checks every file against the bucket listing. It writes three levels:
+
+- `catalog.jsonld`: one summary per release (`releaseKind`, `isLatest`, sources or subsets, formats, sizes, counts).
+- `catalog/<release-id>.jsonld`: the release in full, split into parts (one per RDF source and format, or per crate subset and folder), each with its S3 folder and, for chunked RDF, a curl URL glob.
+- `catalog/<release-id>.files.jsonld`: every file, one per line, with its URL, size and sha256.
+
+The catalog lives outside `releases/`, so the releases themselves stay unchanged. Terms outside schema.org are defined in `catalog/terms.jsonld`.
+
 ## Roadmap
 
 ### Deployment
